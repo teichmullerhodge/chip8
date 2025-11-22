@@ -1,0 +1,94 @@
+#include "c8_scene.h"
+#include <SDL2/SDL_events.h>
+
+
+
+void update(void const *buffer, SDL_Renderer *renderer, SDL_Texture *texture, int pitch){
+  	SDL_UpdateTexture(texture, NULL, buffer, pitch);
+		SDL_RenderClear(renderer);
+		SDL_RenderCopy(renderer, texture, NULL, NULL);
+		SDL_RenderPresent(renderer);
+
+}
+
+const chip8_keymap CHIP8_KEYMAP[] = {
+    {SDLK_x, 0x0},
+    {SDLK_1, 0x1},
+    {SDLK_2, 0x2},
+    {SDLK_3, 0x3},
+    {SDLK_q, 0x4},
+    {SDLK_w, 0x5},
+    {SDLK_e, 0x6},
+    {SDLK_a, 0x7},
+    {SDLK_s, 0x8},
+    {SDLK_d, 0x9},
+    {SDLK_z, 0xA},
+    {SDLK_c, 0xB},
+    {SDLK_4, 0xC},
+    {SDLK_r, 0xD},
+    {SDLK_f, 0xE},
+    {SDLK_v, 0xF},
+};
+
+static int lookup_chip8_key(SDL_Keycode code) {
+    for (size_t i = 0; i < sizeof(CHIP8_KEYMAP) / sizeof(CHIP8_KEYMAP[0]); ++i){
+        if (CHIP8_KEYMAP[i].key == code)
+            return CHIP8_KEYMAP[i].index;
+    }
+    return -1; 
+}
+
+bool process_input(uint8_t *keys) {
+    SDL_Event event;
+    bool quit = false;
+
+    while (SDL_PollEvent(&event)) {
+
+        switch (event.type) {
+
+            case SDL_QUIT:
+                quit = true;
+                break;
+
+            case SDL_KEYDOWN: {
+                SDL_Keycode code = event.key.keysym.sym;
+
+                if (code == SDLK_ESCAPE) {
+                    quit = true;
+                    break;
+                }
+
+                int idx = lookup_chip8_key(code);
+                if (idx >= 0)
+                    keys[idx] = 1;
+
+                break;
+            }
+
+            case SDL_KEYUP: {
+                SDL_Keycode code = event.key.keysym.sym;
+
+                int idx = lookup_chip8_key(code);
+                if (idx >= 0)
+                    keys[idx] = 0;
+
+                break;
+            }
+        }
+    }
+
+    return quit;
+}
+
+float get_delta_ms(struct timespec last, struct timespec now){
+    long sec  = now.tv_sec  - last.tv_sec;
+    long nsec = now.tv_nsec - last.tv_nsec;
+
+    if (nsec < 0) {
+        sec--;
+        nsec += 1000000000L;
+    }
+
+    return (float)sec * 1000.0f + (float)nsec / 1e6f;
+}
+
