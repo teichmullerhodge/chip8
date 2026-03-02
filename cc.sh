@@ -3,7 +3,7 @@ set -e
 
 COMPILER=gcc
 CXXFLAGS="-Wall -Wextra -Werror -O3"
-LDFLAGS="-lSDL2"
+LDFLAGS="-lSDL2 -lm"
 
 SRC_DIR=src
 BUILD_DIR=build

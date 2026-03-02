@@ -10,7 +10,7 @@
 
 void usage(char **argv){
 
-  printf("Usage: %s <Scale - integer> <Delay - integer> <ROM>\n", argv[0]);
+  printf("Usage: %s ./chip8 <Scale - integer> <Delay - integer> <ROM>\n", argv[0]);
 
 }
 int main(int argc, char **argv){
@@ -28,7 +28,15 @@ int main(int argc, char **argv){
     int cycle_delay = input_cycle_delay == 0 ? 3 : input_cycle_delay;
 
     char *const rom_filename = argv[3];
-    SDL_Init(SDL_INIT_VIDEO);
+     if (SDL_Init(SDL_INIT_VIDEO) < 0) {
+        fprintf(stderr, "Could not initialize SDL video: %s\n", SDL_GetError());
+        return 1;
+    }
+
+    if (SDL_Init(SDL_INIT_AUDIO) < 0) {
+        fprintf(stderr, "Could not initialize SDL audio: %s\n", SDL_GetError());
+        return 1;
+    }
     SDL_Window *win = SDL_CreateWindow(APP_WIN_TITLE, 0, 0, video_scale * CHIP8_VIDEO_WIDTH, video_scale * CHIP8_VIDEO_HEIGHT, SDL_WINDOW_SHOWN);
     SDL_Renderer *renderer = SDL_CreateRenderer(win, -1, SDL_RENDERER_ACCELERATED);
     SDL_Texture *texture = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_RGBA8888, SDL_TEXTUREACCESS_STREAMING, CHIP8_VIDEO_WIDTH, CHIP8_VIDEO_HEIGHT);
@@ -57,6 +65,7 @@ int main(int argc, char **argv){
       if(dt > cycle_delay){
         last_cycle_time = current_time;
         chip8_cycle(chip);
+        update_sound(chip->sound_timer);
         update(chip->video, renderer, texture, video_pitch);
       }  
     
