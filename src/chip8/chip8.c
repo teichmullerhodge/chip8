@@ -4,16 +4,20 @@
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
-
+#include <string.h>
 
 const uint16_t START_ADDRESS = 0x200;
 
 
 void initialize_chip8(chip8 *chip){
-  chip->program_counter = START_ADDRESS;
-  for(uint8_t i = 0; i < FONTSET_SIZE; i++){
-    chip->memory[FONTSET_START_ADDRESS + i] = CHIP8_FONTSET[i];
-  }
+  
+    memset(chip, 0, sizeof(chip8));
+    chip->program_counter = START_ADDRESS;
+    for(uint8_t i = 0; i < FONTSET_SIZE; i++){
+      chip->memory[FONTSET_START_ADDRESS + i] = CHIP8_FONTSET[i];
+    }
+    
+
 }
 
 uint8_t load_rom(const char *file_path, chip8 *chip){

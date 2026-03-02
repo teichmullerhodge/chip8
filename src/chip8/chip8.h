@@ -2,6 +2,7 @@
 #define CHIP8_H 
 
 #include <stdint.h>
+#include <stdbool.h>
 
 
 
@@ -50,6 +51,8 @@ typedef struct chip8 {
   uint8_t keypad[2 << 3];
   uint32_t video[CHIP8_VIDEO_WIDTH * CHIP8_VIDEO_HEIGHT];
   uint16_t opcode;
+
+
 } chip8;
 
 

@@ -1,3 +1,5 @@
+
+
 #include "c8_scene/c8_scene.h"
 #include "chip8/chip8.h"
 #include "chip8/chip8_instructions.h"
@@ -9,25 +11,33 @@
 #include <unistd.h>
 
 void usage(char **argv){
-
-  printf("Usage: %s ./chip8 <Scale - integer> <Delay - integer> <ROM>\n", argv[0]);
-
+    printf("========================================\n");
+    printf("          CH8 - CHIP-8 Emulator         \n");
+    printf("========================================\n\n");
+    printf("Usage:\n");
+    printf("  %s <ROM-PATH> [VIDEO-SCALE]\n\n", argv[0]);
+    printf("Arguments:\n");
+    printf("  ROM-PATH       Path to the CHIP-8 ROM file (.ch8) to load and run.\n");
+    printf("  VIDEO-SCALE    Optional. Integer scale factor for the display. \n");
+    printf("                 Each CHIP-8 pixel is drawn as a square of this size.\n");
+    printf("                 Default is 12 if not specified.\n\n");
+    printf("Example:\n");
+    printf("  %s games/PONG.ch8 10\n", argv[0]);
+    printf("    Runs the PONG.ch8 ROM with each pixel scaled by 12.\n\n");
 }
 int main(int argc, char **argv){
 
-    if(argc != 4){
-     usage(argv);
-     return 1;
+    if(argc < 2){
+      usage(argv);
+      return 1;
     }
-
-  
-    int input_video_scale = atoi(argv[1]);
-    int input_cycle_delay = atoi(argv[2]);
     
-    int video_scale = input_video_scale == 0 ? 10 : input_video_scale;
-    int cycle_delay = input_cycle_delay == 0 ? 3 : input_cycle_delay;
-
-    char *const rom_filename = argv[3];
+    int video_scale = 12;
+    if(argc > 2){
+      const int user_scale = atoi(argv[2]);
+      video_scale = user_scale != 0 ? user_scale : 16;
+    }
+    char *const rom_filename = argv[1];
      if (SDL_Init(SDL_INIT_VIDEO) < 0) {
         fprintf(stderr, "Could not initialize SDL video: %s\n", SDL_GetError());
         return 1;
@@ -37,43 +47,57 @@ int main(int argc, char **argv){
         fprintf(stderr, "Could not initialize SDL audio: %s\n", SDL_GetError());
         return 1;
     }
-    SDL_Window *win = SDL_CreateWindow(APP_WIN_TITLE, 0, 0, video_scale * CHIP8_VIDEO_WIDTH, video_scale * CHIP8_VIDEO_HEIGHT, SDL_WINDOW_SHOWN);
-    SDL_Renderer *renderer = SDL_CreateRenderer(win, -1, SDL_RENDERER_ACCELERATED);
-    SDL_Texture *texture = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_RGBA8888, SDL_TEXTUREACCESS_STREAMING, CHIP8_VIDEO_WIDTH, CHIP8_VIDEO_HEIGHT);
-
-    chip8 *chip = malloc(sizeof(chip8));
-    if(chip == NULL){
-      perror("Malloc for chip8 failed.");
-      return 1;
-    }
-    memset(chip, 0, sizeof(chip8));
-    initialize_chip8(chip);
-
-    load_rom(rom_filename, chip);
-    int video_pitch = sizeof(chip->video[0]) * CHIP8_VIDEO_WIDTH;
+    SDL_Window *win = SDL_CreateWindow(APP_WIN_TITLE, 
+        0, 
+        0, 
+        video_scale * CHIP8_VIDEO_WIDTH, 
+        video_scale * CHIP8_VIDEO_HEIGHT, 
+        SDL_WINDOW_SHOWN
+    );
+    
+    SDL_Renderer *renderer = SDL_CreateRenderer(win, 
+        -1, 
+        SDL_RENDERER_ACCELERATED
+    );
+    SDL_Texture *texture = SDL_CreateTexture(renderer, 
+        SDL_PIXELFORMAT_RGBA8888, 
+        SDL_TEXTUREACCESS_STREAMING, 
+        CHIP8_VIDEO_WIDTH, 
+        CHIP8_VIDEO_HEIGHT
+    );
+    chip8 chip = {0};
+    initialize_chip8(&chip);
+    load_rom(rom_filename, &chip);
+    int video_pitch = sizeof(uint32_t) * CHIP8_VIDEO_WIDTH;
     
     struct timespec last_cycle_time;
     clock_gettime(CLOCK_MONOTONIC, &last_cycle_time);
+    const int FPS = 60;
+    const int CYCLES_PER_FRAME = 10;
+    struct timespec last_time;
+    clock_gettime(CLOCK_MONOTONIC, &last_time);
+
     bool quit = false;
-    (void)video_pitch;
-    (void)texture;
     while(!quit){
-      quit = process_input(chip->keypad);
+      quit = process_input(chip.keypad);
+      for(int i=0; i<CYCLES_PER_FRAME; ++i){
+        chip8_cycle(&chip);
+      }
+
+      update(chip.video, renderer, texture, video_pitch);
+      update_sound(chip.sound_timer);
       struct timespec current_time;
       clock_gettime(CLOCK_MONOTONIC, &current_time);
-      float dt = get_delta_ms(last_cycle_time, current_time);
-      if(dt > cycle_delay){
-        last_cycle_time = current_time;
-        chip8_cycle(chip);
-        update_sound(chip->sound_timer);
-        update(chip->video, renderer, texture, video_pitch);
-      }  
-    
-    usleep(1000);
+      long frame_time_ms = (current_time.tv_sec - last_time.tv_sec) * 1000 +
+                         (current_time.tv_nsec - last_time.tv_nsec) / 1000000;
 
-  }
+      if(frame_time_ms < 1000 / FPS){
+        usleep((1000 / FPS - frame_time_ms) * 1000);
+      }
 
-  free(chip);
+      last_time = current_time;
+    }
+
   SDL_DestroyTexture(texture);
 	SDL_DestroyRenderer(renderer);
 	SDL_DestroyWindow(win);

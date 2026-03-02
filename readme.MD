@@ -1,4 +1,4 @@
-# CHIP-8 Emulator
+# CH8 - A CHIP-8 Emulator 
 
 A CHIP-8 emulator written in C with SDL2 for graphics and input handling.
 
