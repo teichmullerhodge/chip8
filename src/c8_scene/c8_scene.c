@@ -13,48 +13,32 @@ void update(void const *buffer, SDL_Renderer *renderer, SDL_Texture *texture, in
     
 }
 
-#define SAMPLE_RATE 44100      
-#define AMPLITUDE 28000        
-#define FREQUENCY 440     
 
-static void audio_callback(void *userdata, Uint8 *stream, int len) {
-  (void)userdata;  
-  static double phase = 0.0;
+static bool play_sound = false;
+void update_sound(uint8_t sound_timer) {
+    play_sound = (sound_timer > 0);
+}
+
+void audio_callback(void *userdata, Uint8 *stream, int len) {
+    (void)userdata;
     int16_t *buffer = (int16_t *)stream;
     int length = len / 2;
+
+    static double phase = 0.0;
     double phase_increment = 2.0 * M_PI * FREQUENCY / SAMPLE_RATE;
 
     for (int i = 0; i < length; i++) {
+        if(!play_sound) {
+          buffer[i] = 0;
+          continue;
+        }
         buffer[i] = (int16_t)(AMPLITUDE * sin(phase));
         phase += phase_increment;
-        if (phase >= 2.0 * M_PI) phase -= 2.0 * M_PI;
+        if (phase >= 2.0 * M_PI) phase -= 2.0 * M_PI; 
     }
 }
 
-void update_sound(uint8_t sound_timer){
- 
-    static bool audio_initialized = false;
-    static SDL_AudioSpec want, have;
-    if(!audio_initialized){
-      
-      SDL_zero(want);
-      want.freq = SAMPLE_RATE;
-      want.format = AUDIO_S16SYS;
-      want.channels = 1; 
-      want.samples = 4096;
-      want.callback = audio_callback;
-      audio_initialized = true;
-      if (SDL_OpenAudio(&want, &have) < 0) {
-          fprintf(stderr, "Failed to open audio: %s\n", SDL_GetError());
-       return;
-      }
- 
-  }
-   if(sound_timer > 0){
-      SDL_PauseAudio(0);
-      SDL_Delay(300);
-  }
-}
+
 const chip8_keymap CHIP8_KEYMAP[] = {
     {SDLK_x, 0x0},
     {SDLK_1, 0x1},

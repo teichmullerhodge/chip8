@@ -25,6 +25,25 @@ void usage(char **argv){
     printf("  %s games/PONG.ch8 10\n", argv[0]);
     printf("    Runs the PONG.ch8 ROM with each pixel scaled by 12.\n\n");
 }
+
+int init_audio(){
+
+  SDL_AudioSpec want, have;
+  SDL_zero(want);
+
+  want.freq = SAMPLE_RATE;
+  want.format = AUDIO_S16SYS;
+  want.channels = 1; 
+  want.samples = 4096;
+  want.callback = audio_callback;
+  if (SDL_OpenAudio(&want, &have) < 0) {
+    fprintf(stderr, "Failed to open audio: %s\n", SDL_GetError());
+    return 1;
+  }
+    SDL_PauseAudio(0);
+    return 0;
+}
+
 int main(int argc, char **argv){
 
     if(argc < 2){
@@ -47,6 +66,12 @@ int main(int argc, char **argv){
         fprintf(stderr, "Could not initialize SDL audio: %s\n", SDL_GetError());
         return 1;
     }
+
+    int initialized_audio = init_audio();
+    if(initialized_audio != 0){
+      return initialized_audio;
+    }
+
     SDL_Window *win = SDL_CreateWindow(APP_WIN_TITLE, 
         0, 
         0, 
