@@ -1,6 +1,10 @@
 # CH8 - A CHIP-8 Emulator
-A CHIP-8 interpreter written in C using the SDL2 library for cross-platform graphics and input handling.
 
+ A CHIP-8 interpreter written in C using the SDL2 library for cross-platform graphics and input handling.
+
+ ![CHIP-8 Emulator](https://img.shields.io/badge/CHIP--8-Emulator-blue)
+ ![C Language](https://img.shields.io/badge/Language-C-orange)
+ ![SDL2](https://img.shields.io/badge/Graphics-SDL2-green)
 
 ## Features
 
